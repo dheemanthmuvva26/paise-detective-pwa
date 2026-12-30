@@ -134,9 +134,10 @@ const PROF=!!window.PAISA_PROFILES,PK='paisa-detective-profile',BASE='paisa-dete
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
 const load=id=>{who=id;KEY=id&&id!=='p1'?BASE+'-'+id:BASE;try{store=JSON.parse(localStorage.getItem(KEY)||'{}')||{};localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test')}catch(e){ok=false;store={}}};
 const names=()=>['p1','p2'].map(id=>{try{const st=JSON.parse(ls(id==='p1'?BASE:BASE+'-'+id)||'{}');return[id,st[P+'/settings']?.name||'']}catch(e){return[id,'']}});
+const DEF={p1:'D',p2:'DP'}; // names shown when a profile has no name of its own
 let picked;const ready=new Promise(r=>picked=r);
 function picker(){const n=names(),d=document.createElement('div');d.id='who';d.setAttribute('role','dialog');d.setAttribute('aria-label','Choose a profile');
-  d.innerHTML='<div class="whobox"><h1>Who is using the app?</h1><p class="sub">Each profile keeps its own payments on this phone, separate from the other. There is no password, so anyone holding the phone can switch.</p>'+n.map(([id,nm],i)=>'<button class="go" data-who="'+id+'">'+(nm?nm.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'):'Profile '+(i+1))+'</button>').join('')+'</div>';
+  d.innerHTML='<div class="whobox"><h1>Who is using the app?</h1><p class="sub">Each profile keeps its own payments on this phone, separate from the other. There is no password, so anyone holding the phone can switch.</p>'+n.map(([id,nm],i)=>'<button class="go" data-who="'+id+'">'+(nm?nm.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'):DEF[id])+'</button>').join('')+'</div>';
   document.body.append(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;ls(PK,b.dataset.who);load(b.dataset.who);d.remove();picked()})}
 if(PROF){const c=ls(PK);if(c==='p1'||c==='p2'){load(c);picked()}else document.readyState==='loading'?addEventListener('DOMContentLoaded',picker):picker()}else{load(null);picked()}
 const subs=[],copy=x=>JSON.parse(JSON.stringify(x));
@@ -153,7 +154,7 @@ const api={db:{doc,collection:col},user:{id:async()=>ME},downloads:{save}};
 document.documentElement.dataset.solo='';
 window.SOLO={api:{use:async n=>{await ready;return api[n]||null}},ok:()=>ok,profiles:PROF,who:()=>who,switch:()=>{ls(PK,null);location.replace(location.pathname+location.search)},
   json:()=>JSON.stringify({app:'paisa-detective',v:1,saved:new Date().toISOString(),docs:Object.fromEntries(Object.entries(store).filter(([k])=>k.startsWith(P+'/')))}),
-  backup:()=>save({filename:'Paisa Detective backup '+(PROF?(store[P+'/settings']?.name||(who==='p2'?'profile 2':'profile 1'))+' ':'')+new Date().toISOString().slice(0,10)+'.json',data:new Blob([SOLO.json()],{type:'application/json'})}),
+  backup:()=>save({filename:'Paisa Detective backup '+(PROF?(store[P+'/settings']?.name||DEF[who==='p2'?'p2':'p1'])+' ':'')+new Date().toISOString().slice(0,10)+'.json',data:new Blob([SOLO.json()],{type:'application/json'})}),
   check:t=>{const j=JSON.parse(t);if(j?.app!=='paisa-detective'||!j.docs||typeof j.docs!=='object')throw Error('This is not a Paisa Detective backup file.');const k=Object.keys(j.docs).filter(k=>k.startsWith(P+'/'));if(!k.length)throw Error('This backup file has nothing in it.');return{docs:Object.fromEntries(k.map(x=>[x,j.docs[x]])),saved:String(j.saved||'').slice(0,10),n:k.length}},
   restore:b=>{for(const k of Object.keys(store))if(k.startsWith(P+'/'))delete store[k];Object.assign(store,copy(b.docs));keep()}};
 })();
