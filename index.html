@@ -283,22 +283,70 @@ const MON3={JAN:'01',FEB:'02',MAR:'03',APR:'04',MAY:'05',JUN:'06',JUL:'07',AUG:'
 const casDate=d=>{const m=/(\d{1,2})[-\s]([A-Za-z]{3})[-\s](\d{4})/.exec(d||'');return m&&MON3[m[2].toUpperCase()]?m[3]+'-'+MON3[m[2].toUpperCase()]+'-'+m[1].padStart(2,'0'):null};
 const casNum=v=>{const n=parseFloat(String(v||'').replace(/,/g,''));return isFinite(n)?n:null};
 const casName=l=>l.replace(/^\s*[A-Z0-9]{1,12}\s*-\s*/,'').replace(/\s*-?\s*ISIN\s*:.*$/i,'').replace(/\(\s*Advisor\s*:[^)]*\)/ig,'').replace(/\s*Registrar\s*:.*$/i,'').replace(/\((?:Non-Demat|Demat)\)/ig,'').replace(/\s+/g,' ').replace(/[\s-]+$/,'').trim();
+const CNUM=/^\(?-?[\d,]*\d\.\d+\)?%?$/,ISIN=/\b(IN[FE][A-Z0-9]{9})\b/;
+const casLine=x=>typeof x==='string'?{t:x.replace(/\s+/g,' ').trim(),items:null,y:null}:{t:x.items.map(i=>i[1]).join(' ').replace(/\s+/g,' ').trim(),items:x.items,y:x.y??null,pg:x.pg??0};
+// what a table column holds, from its heading
+const casCol=h=>{h=h.toUpperCase();return/PROFIT|LOSS|GAIN|P\s*\/\s*L/.test(h)?'P':/RETURN|XIRR|CAGR|%/.test(h)&&!/VALUE/.test(h)?'R':/AVG|AVERAGE/.test(h)?'A':/UNIT|BAL|QTY|QUANTITY/.test(h)&&!/VALUE|COST/.test(h)?'U':/NAV|PRICE/.test(h)&&!/VALUE|COST/.test(h)?'N':/COST|INVEST|PURCHASE|AMOUNT/.test(h)?'C':/VALUE|VALUATION|WORTH/.test(h)?'V':null};
+const HEADW=/UNIT|VALUE|NAV|COST|INVEST|BAL/i;
 function casFunds(lines){
-  const L=lines.map(x=>String(x).replace(/\s+/g,' ').trim()).filter(Boolean),out=[];let folio=null,cur=null;
+  const L=lines.map(casLine).filter(l=>l.t),out=[];let folio=null,cur=null;
   const done=()=>{if(cur&&cur.name&&(cur.value!=null||cur.units!=null))out.push(cur);cur=null};
-  for(let i=0;i<L.length;i++){const l=L[i];
-    const f=/Folio\s*No\s*[:.]?\s*([0-9][0-9A-Z\/ ]*?)(?=\s{1,}(?:PAN|KYC|Nominee|$)|$)/i.exec(l);if(f){done();folio=f[1].replace(/\s+/g,'');continue}
-    if(/ISIN\s*:/i.test(l)&&!/Closing\s+Unit/i.test(l)){done();let nm=l;if(casName(nm).length<4&&i>0)nm=L[i-1]+' '+l; // the name can start on the line before
-      const isin=/ISIN\s*:\s*([A-Z0-9]{12})/i.exec(l);cur={name:casName(nm).slice(0,60),isin:isin?isin[1].toUpperCase():'',folio,units:null,cost:null,value:null,t:null};continue}
+  // one row of a fund table: ISIN plus numbers (CAMS summary, NSDL or CDSL statements)
+  const row=(i)=>{const l=L[i],nums=[];
+    if(l.items){for(const[x,str,w]of l.items){const p=str.trim().split(/\s+/);p.forEach((q,k)=>{if(CNUM.test(q))nums.push([x+(w||0)*(k+.5)/p.length,casNum(q.replace(/[()%]/g,''))])})}}
+    else l.t.split(' ').forEach((q,k)=>{if(CNUM.test(q))nums.push([k,casNum(q.replace(/[()%]/g,''))])});
+    if(nums.length<2)return null;
+    // heading: the nearest lines above with column words and no ISIN
+    const H=[];for(let k=i-1;k>=0&&k>=i-16;k--){const h=L[k],plain=!ISIN.test(h.t)&&!h.t.split(' ').some(q=>CNUM.test(q));if(!plain){if(H.length)break;continue}
+      if(H.length){const up=H[0];if(h.y!=null&&up.y!=null&&(h.pg!==up.pg||h.y-up.y>16))break;H.unshift(h)}else if(HEADW.test(h.t))H.unshift(h)}
+    let cols=[];
+    if(H.length&&l.items&&H.every(h=>h.items)){const its=H.flatMap(h=>h.items.map(([x,s,w])=>[x+(w||0)/2,s]));its.sort((a,b)=>a[0]-b[0]);
+      for(const[x,s]of its){const c=cols.find(c=>Math.abs(c.x-x)<28);if(c){c.s+=' '+s;c.x=(c.x+x)/2}else cols.push({x,s})}
+      cols=cols.map(c=>({x:c.x,k:casCol(c.s)})).filter(c=>c.k)}
+    const r={};
+    if(cols.length>=2)for(const[x,v]of nums){const c=cols.reduce((a,c)=>Math.abs(c.x-x)<Math.abs(a.x-x)?c:a);if(r[c.k]==null)r[c.k]=v}
+    else{const hk=H.length?(H.map(h=>h.t).join(' ').match(/AVG[^A-Z]*COST|AVERAGE COST|CLOSING BAL\w*|NO\.? OF UNITS|UNITS?(?: BALANCE)?|BALANCE|NAV(?: PER UNIT)?|TOTAL COST|COST VALUE|INVEST\w*(?: VALUE| AMOUNT)?|MARKET VALUE|CURRENT VALUE|VALUATION|VALUE|PROFIT|LOSS|RETURN/gi)||[]).map(casCol).filter((k,j,a)=>k&&a.indexOf(k)===j):[];
+      const vs=nums.map(n=>n[1]);
+      if(hk.length>=2)hk.forEach((k,j)=>{if(vs[j]!=null&&r[k]==null)r[k]=vs[j]});
+      else{const dp=nums.map(n=>{const m=/\.(\d+)/.exec(String(l.t.split(' ').find(q=>casNum(q.replace(/[()%]/g,''))===n[1])||''));return m?m[1].length:0});
+        const u=dp.findIndex(d=>d>=3);if(u===1&&vs.length>=4){r.C=vs[0];r.U=vs[1];r.N=vs[2];r.V=vs[3]}else if(u>=0){r.U=vs[u];r.N=vs[u+1];r.V=vs.length>u+2?vs[vs.length-1]:null}}}
+    if(r.V==null&&r.U!=null&&r.N!=null)r.V=Math.round(r.U*r.N*100)/100;
+    if(r.V==null&&r.U==null)return null;
+    const isin=ISIN.exec(l.t)[1],fo=/(?:^|\s)(\d{4,}(?:\s*\/\s*\d+)?)(?=\s|$)/.exec(l.t.replace(/\d{1,2}-[A-Za-z]{3}-\d{4}/g,' '));
+    let nm=l.t.replace(ISIN,' ').replace(/\d{1,2}-[A-Za-z]{3}-\d{4}/g,' ').split(' ').filter(q=>!CNUM.test(q)&&!/^\d{4,}$|^\/$|^\d+\/\d+$/.test(q)&&!/^(CAMS|KFINTECH|KARVY|KFIN|INR|₹)$/i.test(q)).join(' ');
+    if(l.items&&l.y!=null){ // a name that wraps inside its table cell sits on lines just above and below the row
+      const x0=Math.min(...l.items.filter(([,q])=>CNUM.test(q.trim())).map(([x])=>x)),own=k=>{const y=L[k].y,rs=RY.filter(j=>L[j].pg===L[k].pg);return rs.length&&rs.reduce((a,j)=>Math.abs(L[j].y-y)<Math.abs(L[a].y-y)?j:a,rs[0])===i&&Math.abs(l.y-y)<=24};
+      const bits=[];for(let k=Math.max(0,i-4);k<=Math.min(L.length-1,i+4);k++){const h=L[k];if(k!==i&&(H.includes(h)||ISIN.test(h.t)||h.t.split(' ').some(q=>CNUM.test(q))||!own(k)))continue;
+        h.items.forEach(([x,q])=>{if(x<x0&&!CNUM.test(q.trim())&&!ISIN.test(q)&&!/^[\d\/\s-]+$/.test(q.trim())&&!/^(CAMS|KFINTECH|KARVY|KFIN|INR|₹|Total)$/i.test(q.trim()))bits.push([-h.y,x,q])})}
+      if(bits.length)nm=bits.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(b=>b[2]).join(' ')}
+    nm=casName(nm);if(nm.replace(/[^A-Za-z]/g,'').length<6&&i>0&&!ISIN.test(L[i-1].t)&&!HEADW.test(L[i-1].t))nm=casName(L[i-1].t+' '+nm);
+    if(nm.replace(/[^A-Za-z]/g,'').length<3)return null;
+    const dt=/(\d{1,2}-[A-Za-z]{3}-\d{4})/.exec(l.t);
+    return{name:nm.slice(0,60),isin,folio:fo?fo[1].replace(/\s+/g,''):folio,units:r.U??null,cost:r.C??null,value:r.V??null,t:dt?casDate(dt[1]):null}};
+  const RY=L.map((l,k)=>ISIN.test(l.t)&&l.t.split(' ').filter(q=>CNUM.test(q)).length>=2?k:-1).filter(k=>k>=0);
+  let asOf=null;
+  for(let i=0;i<L.length;i++){const l=L[i].t;
+    const ao=/(?:as on|as of|valuation on|statement date|to)\s*:?\s*(\d{1,2}[-\s][A-Za-z]{3}[-\s]\d{4})/i.exec(l);if(ao&&!asOf)asOf=casDate(ao[1]);
+    const f=/Folio\s*No\s*\.?\s*[:.]?\s*([0-9][0-9A-Z\/ ]*?)(?=\s{1,}(?:PAN|KYC|Nominee|$)|$)/i.exec(l);if(f&&!ISIN.test(l)){done();folio=f[1].replace(/\s+/g,'');continue}
+    if(ISIN.test(l)&&!/Closing\s+Unit/i.test(l)){const tr=l.split(' ').filter(q=>CNUM.test(q)).length>=2?row(i):null;if(tr){done();out.push(tr);continue}
+      done();let nm=l;if(casName(nm).replace(/[^A-Za-z]/g,'').length<4&&i>0)nm=L[i-1].t+' '+l; // the name can start on the line before
+      cur={name:casName(nm).slice(0,60),isin:ISIN.exec(l)[1],folio,units:null,cost:null,value:null,t:null};continue}
     if(!cur)continue;
     const u=/Closing\s+Unit\s+Balance\s*:?\s*([\d,]+\.?\d*)/i.exec(l);if(u)cur.units=casNum(u[1]);
+    const nv=/NAV\s+on\s+(\d{1,2}[-\s][A-Za-z]{3}[-\s]\d{4})\s*:?\s*(?:INR\s*)?([\d,]+\.?\d*)/i.exec(l);if(nv){cur.nav=casNum(nv[2]);cur.t=cur.t||casDate(nv[1])}
     const c=/(?:Total\s+)?Cost\s+Value\s*:?\s*(?:INR\s*)?([\d,]+\.?\d*)/i.exec(l);if(c)cur.cost=casNum(c[1]);
     const v=/(?:Market\s+Value|Valuation)\s+on\s+(\d{1,2}[-\s][A-Za-z]{3}[-\s]\d{4})\s*:?\s*(?:INR\s*)?([\d,]+\.?\d*)/i.exec(l);if(v){cur.value=casNum(v[2]);cur.t=casDate(v[1])}
     if(cur.units!=null&&cur.value!=null&&cur.cost!=null)done()}
   done();
-  const seen={};return out.filter(x=>{const k=(x.folio||'')+'|'+(x.isin||x.name);if(seen[k])return false;return seen[k]=1}).map(x=>({...x,folio:x.folio?'••••'+x.folio.replace(/\/.*$/,'').slice(-4):''}))}
+  const seen={};return out.map(x=>{if(x.value==null&&x.units!=null&&x.nav!=null)x.value=Math.round(x.units*x.nav*100)/100;delete x.nav;if(!x.t)x.t=asOf;return x}).filter(x=>{const k=(x.folio||'')+'|'+(x.isin||x.name);if(seen[k])return false;return seen[k]=1}).map(x=>({...x,folio:x.folio?'••••'+x.folio.replace(/\/.*$/,'').slice(-4):''}))}
+// the text the reader saw, with personal details hidden, so a person can share it to fix a missed layout
+function casMask(lines){const L=lines.map(casLine).map(l=>l.t).filter(Boolean),k=L.findIndex(t=>/Folio|ISIN|Scheme|Mutual Fund|Units|Market Value/i.test(t));
+  return L.slice(Math.max(0,k)).slice(0,250).map(t=>{
+    if(/@|E-?mail|Mobile|Phone|Address|\bRoad\b|\bStreet\b|Nagar|Colony|\bFlat\b|Floor|Apartment|\bPin\b|PIN Code|District|\bDist\b|Mandal|Village|Andhra|Telangana|Nominee|Guardian|Joint Holder/i.test(t))return'[line hidden]';
+    if(/^[A-Z][A-Z .]{3,40}$/.test(t)&&t.split(' ').length<=5&&!/FUND|PLAN|GROWTH|DIRECT|REGULAR|IDCW|DIVIDEND|OPTION|SCHEME|SUMMARY|STATEMENT|PORTFOLIO|TOTAL|MUTUAL|VALUE|UNITS|CAMS|KFIN|NSDL|CDSL|TRANSACTION|HOLDING|ACCOUNT/.test(t))return'[name hidden]';
+    return t.replace(/[A-Z]{5}\d{4}[A-Z]/g,'XXXXX0000X').replace(/(\d{1,2}-[A-Za-z]{3}-)(\d{4})/g,'$1@@$2').replace(/(^|[^\d.,@])(\d{4,})(?![\d.,])/g,(m,a,d)=>a+'•'.repeat(d.length-2)+d.slice(-2)).replace(/@@(\d{4})/g,'$1')}).join('\n')}
 const casKey=x=>'cas'+hash((x.isin||x.name.toUpperCase())+'|'+x.folio);
-const PDEngine={esc,inr,p2,iso,today,MN,mname,dname,shift,gap,hash,uid,sum,CR,SELF,REF,QR,PPL,INC,CATS,PICK,DAILY,TYPES,BUILT,out,keys,label,num,date,parse,prepare,payee,bare,SUBDEF,SUBS,autoSub,needsTag,subPicks,bySub,details,tm,tm12,byCat,statusOf,lastDay,dayIn,plus,repDay,REV,INS,dueList,casFunds,casKey,casDate};
+const PDEngine={esc,inr,p2,iso,today,MN,mname,dname,shift,gap,hash,uid,sum,CR,SELF,REF,QR,PPL,INC,CATS,PICK,DAILY,TYPES,BUILT,out,keys,label,num,date,parse,prepare,payee,bare,SUBDEF,SUBS,autoSub,needsTag,subPicks,bySub,details,tm,tm12,byCat,statusOf,lastDay,dayIn,plus,repDay,REV,INS,dueList,casFunds,casKey,casDate,casMask};
 if(typeof module!=='undefined'&&module.exports)module.exports=PDEngine;else root.PDEngine=PDEngine;
 })(typeof window!=='undefined'?window:globalThis);
 </script>
@@ -306,7 +354,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=PDEngine;else root
 {
 /* ---------- helpers (pure rules live in engine.js) ---------- */
 const $=s=>document.querySelector(s);
-const {esc,inr,p2,iso,today,MN,mname,dname,shift,gap,hash,uid,sum,CR,SELF,REF,QR,PPL,INC,CATS,PICK,DAILY,TYPES,BUILT,out,keys,label,num,date,parse,prepare,SUBDEF,SUBS,autoSub,needsTag,subPicks,bySub,details,tm,tm12,byCat,statusOf,lastDay,dayIn,plus,repDay,REV,INS,dueList,casFunds,casKey}=PDEngine;
+const {esc,inr,p2,iso,today,MN,mname,dname,shift,gap,hash,uid,sum,CR,SELF,REF,QR,PPL,INC,CATS,PICK,DAILY,TYPES,BUILT,out,keys,label,num,date,parse,prepare,SUBDEF,SUBS,autoSub,needsTag,subPicks,bySub,details,tm,tm12,byCat,statusOf,lastDay,dayIn,plus,repDay,REV,INS,dueList,casFunds,casKey,casMask}=PDEngine;
 
 const delim=(s,sep)=>{const R=[[]];let c='',q=0;for(let i=0;i<s.length;i++){const h=s[i];if(q){if(h==='"'){if(s[i+1]==='"'){c+='"';i++}else q=0}else c+=h}else if(h==='"')q=1;else if(h===sep){R.at(-1).push(c);c=''}else if(h==='\n'){R.at(-1).push(c.replace(/\r$/,''));c='';R.push([])}else c+=h}R.at(-1).push(c);return R};
 async function sheets(file){
@@ -343,7 +391,7 @@ function save(name,data){ // one write at a time per document
   const job=(queue[name]||Promise.resolve()).catch(()=>{}).then(async()=>{const go=()=>S.docs[name]?ref.update(data):ref.set(data);try{await go()}catch(e){if(e.code==='unavailable'){await new Promise(r=>setTimeout(r,900));await go()}else throw e}S.docs[name]??=data});
   queue[name]=job;job.catch(e=>toast(e.code==='quota_exceeded'?'Storage is full. Export and delete older months.':'That could not be saved. Your earlier data is safe.'));return job}
 const saveTx=(m,rows)=>save('tx-'+m,{rows}),saveLender=(id,l)=>save('lenders',{items:{[id]:l}});
-let rpend=null,casPend=null,casFile=null;
+let rpend=null,casPend=null,casFile=null,casLines=null;
 let tt;function toast(msg,undo){const t=$('#toast');t.textContent='';const s=document.createElement('span');s.textContent=msg;t.append(s);if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();t.hidden=true};t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000)}
 
 /* ---------- pieces ---------- */
@@ -466,7 +514,7 @@ split:x=>['Add a split',`<label>What was it?<input id="sw" required maxlength="6
 wipe:()=>['Delete data',`<label>What to delete<select id="wm">${opt([...months().map(m=>[m,mname(m)]),['all','Everything: transactions, providers, rules and sharing']])}</select></label><label>Type DELETE to confirm<input id="wc" autocomplete="off"></label><p class="sub">This cannot be undone. Export to Excel first if you may need it.</p>${foot('Delete')}`,async()=>{if($('#wc').value.trim()!=='DELETE')return'Type DELETE in capitals.';const v=$('#wm').value,c=db.collection('data/users/'+S.id);if(v==='all'){for(const[i,l]of Object.entries(lend()))if(l.cal)await alertSet(i,null,l.cal);for(const k of Object.keys(S.docs))await c.doc(k).delete();await db.doc('shares/'+S.id).delete()}else await c.doc('tx-'+v).delete();toast('Deleted');if(v!=='all'){delete S.docs['tx-'+v];share()}}]};
 function open(kind,x,m){const f=F[kind](x,m);if(!f)return;sheet=[kind,x,m];const D=$('#dlg');D.innerHTML=`<form><h2 id="dt">${esc(f[0])}</h2>${f[1]}<p id="ferr" role="alert" style="color:var(--warn)"></p></form>`;let busy=false;
   D.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;try{const er=await f[2]();if(er)$('#ferr').textContent=er;else{D.close();draw()}}catch(e2){const q=$('#ferr');if(q)q.textContent='That could not be saved. Please try again.'}busy=false};if(!D.open)D.showModal()}
-$('#dlg').addEventListener('close',()=>{sheet=null;pend=null;casPend=null;casFile=null});
+$('#dlg').addEventListener('close',()=>{sheet=null;pend=null;casPend=null;casFile=null;casLines=null});
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='tc'){const w=$('#tlw'),o=t.value===CR;w.hidden=!o;w.style.display=o?'':'none';const p=$('#tsp');if(p)p.innerHTML=picks(t.value)}
   if(t.id==='lt')document.querySelectorAll('#dlg .group').forEach(g=>g.hidden=!g.dataset.for.split('|').includes(t.value));
@@ -508,12 +556,14 @@ async function readPdf(file,pw){ // reads the text of a PDF on this phone with t
   const pdfjs=await import(new URL('pdf.min.mjs',location.href).href);pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',location.href).href;
   const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),password:pw||undefined,isEvalSupported:false,useSystemFonts:true}),lines=[];let doc;
   try{doc=await task.promise;for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent(),rows={};
-    for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=Math.round(it.transform[5]/2.5);(rows[y]??=[]).push([it.transform[4],it.str])}
-    Object.keys(rows).map(Number).sort((a,b)=>b-a).forEach(y=>lines.push(rows[y].sort((a,b)=>a[0]-b[0]).map(r=>r[1]).join(' ')))}}finally{task.destroy()}
+    const its=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>[it.transform[5],it.transform[4],it.str,it.width||0]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]),pl=[];
+    for(const it of its){const ln=pl.at(-1);if(ln&&Math.abs(ln.y-it[0])<=3)ln.items.push([it[1],it[2],it[3]]);else pl.push({y:it[0],items:[[it[1],it[2],it[3]]]})} // text on the same height is one line
+    pl.forEach(ln=>{ln.items.sort((a,b)=>a[0]-b[0]);lines.push({items:ln.items,y:ln.y,pg:i})})}}finally{task.destroy()}
   return lines}
-const ACT={casopen:async(v,b)=>{const P=$('#casprev'),pw=$('#casp'),f=$('#casf').files[0]||casFile;$('#ferr').textContent='';$('#casave').disabled=true;casPend=null;
+const ACT={casraw:()=>{if(!casLines)return;const P=$('#casprev');P.innerHTML=`<p class="sub">The text read from your file. Check that nothing private shows before you share a screenshot.</p><pre style="white-space:pre-wrap;font-size:11px;max-height:50vh;overflow:auto">${esc(casMask(casLines))}</pre>`},
+  casopen:async(v,b)=>{const P=$('#casprev'),pw=$('#casp'),f=$('#casf').files[0]||casFile;$('#ferr').textContent='';$('#casave').disabled=true;casPend=null;
     if(!f){$('#ferr').textContent='Choose the CAS file first.';return}casFile=f;P.textContent='Reading…';b.disabled=true;
-    try{const lines=await readPdf(f,pw.value);pw.value='';const F2=casFunds(lines);if(!F2.length){P.textContent='';$('#ferr').textContent='No funds were found in this file. It needs to be the detailed CAS from CAMS or KFintech, which lists each fund with its closing units and market value.';return}
+    try{const lines=await readPdf(f,pw.value);pw.value='';const F2=casFunds(lines);if(!F2.length){casLines=lines;P.innerHTML=`<div class="row"><button type="button" class="alt f" data-a="casraw">Show what the reader saw</button></div>`;$('#ferr').textContent='No funds were found in this file. Tap Show what the reader saw: it shows the text read from the file with your PAN, email, phone, address, name and long numbers hidden, so you can send a screenshot to get this fixed.';return}
       casPend=F2;const cur=S.docs.grow?.inv||{},tv=sum(F2,x=>x.value||0);
       P.innerHTML=`<p><b>Add these ${F2.length} fund${F2.length>1?'s':''}?</b> Worth ${inr(tv)} in all.</p><div>${F2.map(x=>`<div class="li" style="cursor:default"><span>${esc(x.name)}<small>${x.folio?'Folio '+esc(x.folio)+' · ':''}${x.units!=null?esc(String(x.units))+' units · ':''}put in ${x.cost!=null?inr(x.cost):'not shown'}${casId(x,cur)?' · updates the one you have':''}</small></span><b>${x.value!=null?inr(x.value):'–'}</b></div>`).join('')}</div><p class="sub">Your payments and other investments stay as they are.</p>`;
       const sv=$('#casave');sv.disabled=false;sv.textContent=`Add ${F2.length} fund${F2.length>1?'s':''}`}
