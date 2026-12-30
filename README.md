@@ -7,3 +7,5 @@ A personal money tracking app that runs in the browser. Import a bank statement 
 - Your payments never leave your phone. They are kept in the browser's storage on that device, and nothing is sent to a server.
 
 Open it at https://dheemanthmuvva26.github.io/paise-detective-pwa/
+
+To install it, open the address in Chrome and pick Add to Home screen from the menu.
