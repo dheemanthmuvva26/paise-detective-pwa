@@ -1,8 +1,12 @@
 // Paisa Detective offline worker: keeps the app's own files so it opens without a connection.
 // Your records are not here; they stay in the browser's storage on this phone.
-const V='paisa-f06f843a6f3d',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf.min.mjs','pdf.worker.min.mjs'];
+const V='paisa-22cfd07f2401',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf.min.mjs','pdf.worker.min.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==V+'-fonts'&&x!=='paisa-dues').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==V+'-fonts'&&x!=='paisa-dues'&&x!=='paisa-share').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+// a payment shared into the installed app from another app: keep it for the app to show, then open the app
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='POST'||!new URL(r.url).pathname.endsWith('/share'))return;e.respondWith((async()=>{const f=await r.formData().catch(()=>null),c=await caches.open('paisa-share');
+  if(f){const text=['title','text','url'].map(k=>f.get(k)).filter(v=>typeof v==='string'&&v.trim()).join('\n');await c.put('pending',new Response(JSON.stringify({text,at:Date.now()})));const img=f.getAll('media').find(x=>x&&x.type&&x.type.startsWith('image/'));if(img)await c.put('pending-img',new Response(img,{headers:{'content-type':img.type}}));else await c.delete('pending-img')}
+  return Response.redirect(new URL('./?share=1',self.registration.scope).href,303)})())});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.origin===location.origin){ // app files: answer from the cache, refresh it in the background
     e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(r,{ignoreSearch:true});const net=fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x}).catch(()=>hit);return hit||net}))}
