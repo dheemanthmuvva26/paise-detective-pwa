@@ -1,6 +1,6 @@
 // Paisa Detective offline worker: keeps the app's own files so it opens without a connection.
 // Your records are not here; they stay in the browser's storage on this phone.
-const V='paisa-cfeed385f202',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf.min.mjs','pdf.worker.min.mjs'];
+const V='paisa-6b91db3c9e03',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf.min.mjs','pdf.worker.min.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==V+'-fonts'&&x!=='paisa-dues').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
