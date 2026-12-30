@@ -1,0 +1,9 @@
+# Paisa Detective
+
+A personal money tracking app that runs in the browser. Import a bank statement and see where the money went, by category.
+
+- Works offline once opened, and can be added to the phone's Home screen.
+- Two profiles on one phone, each with its own data. There is no password between them.
+- Your payments never leave your phone. They are kept in the browser's storage on that device, and nothing is sent to a server.
+
+Open it at https://dheemanthmuvva26.github.io/paise-detective-pwa/
