@@ -9,3 +9,5 @@ A personal money tracking app that runs in the browser. Import a bank statement 
 Open it at https://dheemanthmuvva26.github.io/paise-detective-pwa/
 
 To install it, open the address in Chrome and pick Add to Home screen from the menu.
+
+PDF files (mutual fund CAS) are read on the phone with pdf.js by Mozilla, under the Apache 2.0 licence in pdfjs-LICENSE.txt.
