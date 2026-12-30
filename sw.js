@@ -1,10 +1,17 @@
 // Paisa Detective offline worker: keeps the app's own files so it opens without a connection.
 // Your records are not here; they stay in the browser's storage on this phone.
-const V='paisa-060e191c541a',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf.min.mjs','pdf.worker.min.mjs'];
+const V='paisa-cfeed385f202',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf.min.mjs','pdf.worker.min.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==V+'-fonts').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==V+'-fonts'&&x!=='paisa-dues').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.origin===location.origin){ // app files: answer from the cache, refresh it in the background
     e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(r,{ignoreSearch:true});const net=fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x}).catch(()=>hit);return hit||net}))}
   else if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)){ // fonts: keep a copy once loaded
     e.respondWith(caches.open(V+'-fonts').then(async c=>(await c.match(r))||fetch(r).then(x=>{c.put(r,x.clone());return x}).catch(()=>new Response('',{status:504}))))}});
+
+// due reminders while the app is closed: Chrome may wake this about once a day for an installed app; it reads the summary the app saved when last opened
+self.addEventListener('periodicsync',e=>{if(e.tag!=='paisa-dues')return;e.waitUntil((async()=>{const c=await caches.open('paisa-dues'),t=new Date(),td=new Date(t.getTime()-t.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  for(const q of await c.keys()){const k=new URL(q.url).pathname.split('/').pop();if(!k.startsWith('dues-'))continue;const s=await (await c.match(q)).json(),seen=await c.match('seen-'+k);if(seen&&await seen.text()===td)continue;
+    const hot=(s.items||[]).filter(d=>{const g=Math.round((new Date(d.by+'T00:00')-new Date(td+'T00:00'))/864e5);return g<=2&&(g>=0||d.late)});if(!hot.length)continue;
+    await c.put('seen-'+k,new Response(td));await self.registration.showNotification('Paisa Detective: '+(s.name||''),{tag:k,icon:'icon-192.png',body:hot.map(d=>d.n+': '+(d.by<td?'was due '+d.by:d.by===td?'due today':'due '+d.by)).join('\n')+'\nOpen the app to check.'})}})())});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window'}).then(w=>w.length?w[0].focus():clients.openWindow('./')))});
