@@ -1,6 +1,6 @@
-// Paisa Detective offline worker: keeps the app's own files so it opens without a connection.
+// Paisa Lens offline worker: keeps the app's own files so it opens without a connection.
 // Your records are not here; they stay in the browser's storage on this phone.
-const OCR='paisa-ocr-7.0.0',OCRF=['tesseract.esm.min.js','worker.min.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz'],V='paisa-503975772129',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf.min.mjs','pdf.worker.min.mjs'];
+const OCR='paisa-ocr-7.0.0',OCRF=['tesseract.esm.min.js','worker.min.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz'],V='paisa-1fb6be5542ed',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon.png','pdf.min.mjs','pdf.worker.min.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{caches.open(OCR).then(async c=>{if((await c.keys()).length<OCRF.length)await c.addAll(OCRF.map(f=>'ocr/'+f))}).catch(()=>{}); // fetched in the background once, so a screenshot can be read offline later
   e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==V+'-fonts'&&x!=='paisa-dues'&&x!=='paisa-share'&&x!==OCR).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -22,5 +22,5 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
 self.addEventListener('periodicsync',e=>{if(e.tag!=='paisa-dues')return;e.waitUntil((async()=>{const c=await caches.open('paisa-dues'),t=new Date(),td=new Date(t.getTime()-t.getTimezoneOffset()*6e4).toISOString().slice(0,10);
   for(const q of await c.keys()){const k=new URL(q.url).pathname.split('/').pop();if(!k.startsWith('dues-'))continue;const s=await (await c.match(q)).json(),seen=await c.match('seen-'+k);if(seen&&await seen.text()===td)continue;
     const hot=(s.items||[]).filter(d=>{const g=Math.round((new Date(d.by+'T00:00')-new Date(td+'T00:00'))/864e5);return g<=2&&(g>=0||d.late)});if(!hot.length)continue;
-    await c.put('seen-'+k,new Response(td));await self.registration.showNotification('Paisa Detective: '+(s.name||''),{tag:k,icon:'icon-192.png',body:hot.map(d=>d.n+': '+(d.by<td?'was due '+d.by:d.by===td?'due today':'due '+d.by)).join('\n')+'\nOpen the app to check.'})}})())});
+    await c.put('seen-'+k,new Response(td));await self.registration.showNotification('Paisa Lens: '+(s.name||''),{tag:k,icon:'icon-192.png',body:hot.map(d=>d.n+': '+(d.by<td?'was due '+d.by:d.by===td?'due today':'due '+d.by)).join('\n')+'\nOpen the app to check.'})}})())});
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window'}).then(w=>w.length?w[0].focus():clients.openWindow('./')))});

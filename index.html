@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<title>Paisa Detective</title>
-<meta name="claude:search" content="Paisa Detective is a personal money tracking app. A person imports a bank statement, sees where the money went by category, gets pay-by dates for cards and pay-later plans, tracks credit scores and credit use, keeps savings pots and investments, sets budgets, and compares categories or splits bills with a friend. Expense tracker and spending audit with a dark frosted glass look, bold colours and monospaced figures, made for phones.">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Paisa Lens</title>
+<meta name="claude:search" content="Paisa Lens is a personal money tracking app. A person imports a bank statement, sees where the money went by category, gets pay-by dates for cards and pay-later plans, tracks credit scores and credit use, keeps savings pots and investments, sets budgets, and compares categories or splits bills with a friend. Expense tracker and spending audit with a dark frosted glass look, bold colours and monospaced figures, made for phones.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#eef7f2);--mute:light-dark(#4a4f5a,#a9bdb3);--mist:light-dark(#eafaf2,#10261b);--line:light-dark(#d9e6df,#234033);--g:light-dark(#00804b,#3ddb98);--bar:light-dark(#0b0b10,#eef7f2);--warn:light-dark(#b4231a,#ff9b90);--warnb:light-dark(#fde8e6,#43201c);--org:light-dark(#8f4300,#ffbe7a);--orgb:light-dark(#fff1de,#3d2a12)}
@@ -103,9 +103,9 @@ dialog{background:light-dark(#fffffff5,#0e0d1cf7)}
 dialog{background:light-dark(#fffffff5,#0a0a0f)}dialog::backdrop{background:light-dark(#02140c66,#000c)}
 nav{background:light-dark(#ffffffb3,#0b0b10e6)}
 </style>
-<claude-header><b>Paisa Detective</b></claude-header>
+<claude-header><b>Paisa Lens</b></claude-header>
 <nav id="nav" aria-label="Main"><a href="#home">Home</a><a href="#money">Money</a><a href="#credit">Credit</a><a href="#grow">Grow</a><a href="#together">Friends</a><a href="#me">Me</a></nav>
-<main id="main"><div class="band"><div class="in"><h1>Paisa Detective</h1><p>See where every rupee goes. Opening your records…</p></div></div></main>
+<main id="main"><div class="band"><div class="in"><h1>Paisa Lens</h1><p>See where every rupee goes. Opening your records…</p></div></div></main>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -125,7 +125,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 </script>
 <script>window.PAISA_PROFILES=1;window.PAISA_PDF=1;window.PAISA_OCR=1</script>
 <script>
-/* Paisa Detective, solo copy: stands in for Claude's storage when the page is opened outside Claude.
+/* Paisa Lens, solo copy: stands in for Claude's storage when the page is opened outside Claude.
  Everything is kept in this browser's localStorage under one key. Nothing is sent anywhere. */
 (function(){
 "use strict"; // used even inside Claude, so this copy always keeps its records in this browser only
@@ -154,8 +154,8 @@ const api={db:{doc,collection:col},user:{id:async()=>ME},downloads:{save}};
 document.documentElement.dataset.solo='';
 window.SOLO={api:{use:async n=>{await ready;return api[n]||null}},ok:()=>ok,profiles:PROF,who:()=>who,switch:()=>{ls(PK,null);location.replace(location.pathname+location.search)},
   json:()=>JSON.stringify({app:'paisa-detective',v:1,saved:new Date().toISOString(),docs:Object.fromEntries(Object.entries(store).filter(([k])=>k.startsWith(P+'/')))}),
-  backup:()=>save({filename:'Paisa Detective backup '+(PROF?(store[P+'/settings']?.name||DEF[who==='p2'?'p2':'p1'])+' ':'')+new Date().toISOString().slice(0,10)+'.json',data:new Blob([SOLO.json()],{type:'application/json'})}),
-  check:t=>{const j=JSON.parse(t);if(j?.app!=='paisa-detective'||!j.docs||typeof j.docs!=='object')throw Error('This is not a Paisa Detective backup file.');const k=Object.keys(j.docs).filter(k=>k.startsWith(P+'/'));if(!k.length)throw Error('This backup file has nothing in it.');if(j.kind==='providers'){const it=j.docs[P+'/lenders']?.items;const n=it&&typeof it==='object'?Object.keys(it).length:0;if(k.length!==1||!n)throw Error('This providers file has no providers in it.');return{kind:'providers',docs:{[P+'/lenders']:{items:it}},saved:String(j.saved||'').slice(0,10),n,names:Object.values(it).map(l=>String(l?.name||'')).filter(Boolean)}}
+  backup:()=>save({filename:'Paisa Lens backup '+(PROF?(store[P+'/settings']?.name||DEF[who==='p2'?'p2':'p1'])+' ':'')+new Date().toISOString().slice(0,10)+'.json',data:new Blob([SOLO.json()],{type:'application/json'})}),
+  check:t=>{const j=JSON.parse(t);if(j?.app!=='paisa-detective'||!j.docs||typeof j.docs!=='object')throw Error('This is not a Paisa Lens backup file.');const k=Object.keys(j.docs).filter(k=>k.startsWith(P+'/'));if(!k.length)throw Error('This backup file has nothing in it.');if(j.kind==='providers'){const it=j.docs[P+'/lenders']?.items;const n=it&&typeof it==='object'?Object.keys(it).length:0;if(k.length!==1||!n)throw Error('This providers file has no providers in it.');return{kind:'providers',docs:{[P+'/lenders']:{items:it}},saved:String(j.saved||'').slice(0,10),n,names:Object.values(it).map(l=>String(l?.name||'')).filter(Boolean)}}
     return{docs:Object.fromEntries(k.map(x=>[x,j.docs[x]])),saved:String(j.saved||'').slice(0,10),n:k.length}},
   restore:b=>{if(b.kind==='providers'){ // a providers file only adds providers; everything already saved stays, and a provider already here is kept as it is
       const k=P+'/lenders',cur=store[k]?.items||{},add=copy(b.docs[k].items);store[k]={...(store[k]||{}),items:{...add,...Object.fromEntries(Object.entries(cur).filter(([,l])=>l))}};keep();return}
@@ -164,7 +164,7 @@ window.SOLO={api:{use:async n=>{await ready;return api[n]||null}},ok:()=>ok,prof
 
 </script>
 <script>
-/* Paisa Detective engine: pure rules with no screen, storage or network.
+/* Paisa Lens engine: pure rules with no screen, storage or network.
  Loaded as window.PDEngine in the page, and with require() in Node tests. */
 (function(root){
 "use strict";
@@ -573,7 +573,7 @@ async function duesCheck(force){try{if(!RMD()||(!force&&!set().remind)||Notifica
   const c=await caches.open('paisa-dues');await c.put('dues-'+who,new Response(JSON.stringify({name:nm,at:today(),items:D.filter(d=>!d.unk).map(d=>({n:d.n,by:d.by,left:d.left,late:d.late}))})));
   const r=await navigator.serviceWorker.ready;try{await r.periodicSync?.register('paisa-dues',{minInterval:864e5})}catch{}
   const k='paisa-reminded-'+who;if(!force&&localStorage.getItem(k)===today())return;const hot=D.filter(d=>!d.unk&&(d.late||d.days<=2));if(!hot.length)return;
-  localStorage.setItem(k,today());await r.showNotification('Paisa Detective: '+nm,{tag:'dues-'+who,icon:'icon-192.png',body:hot.map(d=>`${d.n}: ${d.left==null?'':inr(d.left)+' '}${d.late?'was due '+dname(d.by):d.days===0?'due today':d.days===1?'due tomorrow':'due in '+d.days+' days'}`).join('\n')})}catch{}}
+  localStorage.setItem(k,today());await r.showNotification('Paisa Lens: '+nm,{tag:'dues-'+who,icon:'icon-192.png',body:hot.map(d=>`${d.n}: ${d.left==null?'':inr(d.left)+' '}${d.late?'was due '+dname(d.by):d.days===0?'due today':d.days===1?'due tomorrow':'due in '+d.days+' days'}`).join('\n')})}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.ready)duesCheck()});
 // Home: bills that come back every month, due this week or later than usual
 function recurBox(){const R=recurring(Object.values(everything()),today());if(!R.length)return'';return`<section class="sec"><h2>Repeat bills this week</h2><div>${R.map(r=>`<div class="li" style="cursor:default"><span>${esc(r.n)}<small>${esc(r.c)}${r.s?' › '+esc(r.s):''} · seen ${r.months} months running</small></span><span><b>${inr(r.a)}</b><br><span class="tag ${r.late?'w':r.days<=1?'o':'n'}">${r.late?'Not seen yet, usually '+esc(dname(r.by)):r.by===today()?'Usually today':r.by<today()?'Usually '+esc(dname(r.by)):esc(dname(r.by))}</span></span></div>`).join('')}</div><p class="sub">Worked out from your last 4 months. One that is late may have moved to another day, or stopped.</p></section>`}
@@ -593,7 +593,7 @@ function list(){if(!$('#list'))return;const A=month(S.m),q=S.q.toLowerCase(),L=A
   const rv=A.filter(t=>t.r).length,tg=A.filter(needsTag).length,cs=CATS.filter(c=>A.some(t=>t.c===c));$('#chips').innerHTML=[['All','All'],...(rv?[['Review',`Needs review (${rv})`]]:[]),...(tg?[['Tag',`To tag (${tg})`]]:[]),...cs.map(c=>[c,c])].map(([v,l])=>`<button data-a="chip" data-v="${esc(v)}" class="${S.cat===v?'on':''}" aria-pressed="${S.cat===v}">${esc(l)}</button>`).join('');
   let d='';$('#list').innerHTML=(L.length&&(q||S.cat!=='All')?`<p class="sub">${L.length} shown · ${inr(sum(L,out))} out</p>${CATS.includes(S.cat)&&L.some(t=>t.s)?`<p class="sub">${bySub(L).map(([k,v])=>esc(k)+' '+inr(v)).join(' · ')}</p>`:''}`:'')+(L.map(t=>(t.t!==d?`<h3 style="margin:18px 0 2px;font-size:15px;color:var(--mute)">${esc(dname(d=t.t))}</h3>`:'')+row(t)).join('')||'<p>Nothing matches. Import a statement or add a payment.</p>')}
 function draw(){dirty=false;document.querySelectorAll('#nav a').forEach(a=>{const o=a.hash==='#'+S.tab;a.classList.toggle('on',o);o?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  if(S.err){$('#main').innerHTML=`<div class="band"><div class="in"><h1>Paisa Detective</h1><p>${esc(S.err)}</p></div></div>`;return}if(!S.ready)return;const M=$('#main'),k=S.tab+S.m,fresh=k!==lastView;lastView=k;M.innerHTML=V[S.tab]();list();if(fresh)enter(M)}
+  if(S.err){$('#main').innerHTML=`<div class="band"><div class="in"><h1>Paisa Lens</h1><p>${esc(S.err)}</p></div></div>`;return}if(!S.ready)return;const M=$('#main'),k=S.tab+S.m,fresh=k!==lastView;lastView=k;M.innerHTML=V[S.tab]();list();if(fresh)enter(M)}
 let lastView='';
 const calm=()=>navigator.webdriver||matchMedia('(prefers-reduced-motion:reduce)').matches;
 function enter(M){if(calm())return;M.classList.remove('enter');void M.offsetWidth;M.classList.add('enter');clearTimeout(enter.t);enter.t=setTimeout(()=>M.classList.remove('enter'),1200);
@@ -687,7 +687,7 @@ document.addEventListener('change',async e=>{const t=e.target;
 async function alertSet(id,l,old){const C='Google Calendar';let mc=null;try{mc=await CL().use('mcp')}catch{}if(!mc)return'Saved, but Google Calendar is not available here, so no alert was changed.';
   try{if(old){try{await mc.callTool(C,'delete_event',{eventId:old})}catch(e){if(e.code!=='tool_error')throw e}await saveLender(id,{cal:null})}
     if(!l)return'Saved. The alert was removed.';const d=Math.min(l.day,28),t=today();let m=t.slice(0,7);if(dayIn(m,d)<=t)m=shift(m,1);const at=dayIn(m,d);
-    const q=await mc.callTool(C,'create_event',{summary:'Pay '+l.name+' today',description:'Due day '+l.day+' of the month. Check the amount in Paisa Detective.',startTime:at+'T09:00:00',endTime:at+'T09:15:00',timeZone:'Asia/Kolkata',recurrenceData:['RRULE:FREQ=MONTHLY;BYMONTHDAY='+d],overrideReminders:[4320,1440,0].map(minutes=>({method:'popup',minutes})),availability:'AVAILABILITY_FREE',visibility:'private'});
+    const q=await mc.callTool(C,'create_event',{summary:'Pay '+l.name+' today',description:'Due day '+l.day+' of the month. Check the amount in Paisa Lens.',startTime:at+'T09:00:00',endTime:at+'T09:15:00',timeZone:'Asia/Kolkata',recurrenceData:['RRULE:FREQ=MONTHLY;BYMONTHDAY='+d],overrideReminders:[4320,1440,0].map(minutes=>({method:'popup',minutes})),availability:'AVAILABILITY_FREE',visibility:'private'});
     if(!q.payload?.id)return'Saved. Please check Google Calendar to see that the alert is there.';await saveLender(id,{cal:q.payload.id});return'Saved. The first due-day alert is on '+dname(at)+'.'}
   catch(e){return e.code==='server_not_connected'?'Saved, but connect Google Calendar to Claude to get alerts.':'Saved, but the alert could not be changed. Allow Google Calendar when asked, then try again.'}}
 async function saveImport(){if(!pend)return'Choose a file first.';const g={};const p=pend;for(const[i,t]of p.add)(g[t.t.slice(0,7)]??={})[i]=t;for(const[i,m]of p.merged)(g[m]??={})[i]=null;for(const[i,m,x]of p.patch)(g[m]??={})[i]={...((g[m]||{})[i]||{}),...x};
@@ -764,7 +764,7 @@ const ACT={go:v=>{location.hash=v},casraw:()=>{if(!casLines)return;const P=$('#c
   delrule:v=>{const R=set().rules||[];save('settings',{rules:R.filter((_,i)=>i!==+v)}).then(()=>toast('Rule removed',()=>save('settings',{rules:R})))},
   name:async()=>{await save('settings',{name:$('#nm').value.trim()});toast('Saved');share();draw()},
   settle:async v=>{const s=S.splits[v];await db.collection('splits').doc(v).delete();toast('Marked as settled',()=>db.collection('splits').doc(v).set(s))},
-  export:async()=>{try{await dl.save({filename:'Paisa Detective.xlsx',data:await exportX()})}catch{toast('The file was not saved.')}}};
+  export:async()=>{try{await dl.save({filename:'Paisa Lens.xlsx',data:await exportX()})}catch{toast('The file was not saved.')}}};
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&ACT[b.dataset.a])Promise.resolve(ACT[b.dataset.a](b.dataset.v,b)).catch(()=>{})});
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;list()}});
 const route=()=>{const h=location.hash.slice(1);S.tab=V[h]&&h!=='home0'&&!(window.SOLO&&h==='together')?h:'home';draw();scrollTo(0,0)};addEventListener('hashchange',route);

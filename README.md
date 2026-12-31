@@ -1,4 +1,4 @@
-# Paisa Detective
+# Paisa Lens
 
 A personal money tracking app that runs in the browser. Import a bank statement and see where the money went, by category.
 
