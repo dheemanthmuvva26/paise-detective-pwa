@@ -1,6 +1,6 @@
 // Paisa Lens offline worker: keeps the app's own files so it opens without a connection.
 // Your records are not here; they stay in the browser's storage on this phone.
-const OCR='paisa-ocr-7.0.0',OCRF=['tesseract.esm.min.js','worker.min.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz'],V='paisa-bea8bf06b76a',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon.png','pdf.min.mjs','pdf.worker.min.mjs'];
+const OCR='paisa-ocr-7.0.0',OCRF=['tesseract.esm.min.js','worker.min.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz'],V='paisa-d86f33c39f20',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon.png','pdf.min.mjs','pdf.worker.min.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{caches.open(OCR).then(async c=>{if((await c.keys()).length<OCRF.length)await c.addAll(OCRF.map(f=>'ocr/'+f))}).catch(()=>{}); // fetched in the background once, so a screenshot can be read offline later
   e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==V+'-fonts'&&x!=='paisa-dues'&&x!=='paisa-share'&&x!==OCR).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -13,6 +13,8 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
     e.respondWith(caches.open(V).then(c=>fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x}).catch(async()=>(await c.match(r))||new Response('null',{status:503}))));return}
   if(u.origin===location.origin&&u.pathname.includes('/ocr/')){ // screenshot reader: kept once in its own cache, across app updates
     e.respondWith(caches.open(OCR).then(async c=>(await c.match(r))||fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x})));return}
+  if(u.origin===location.origin&&(r.mode==='navigate'||/\/(index\.html)?$/.test(u.pathname))){ // the page itself: the newest from the network, the saved copy when offline or slow
+    e.respondWith(caches.open(V).then(async c=>{try{const x=await Promise.race([fetch(r,{cache:'no-store'}),new Promise((_,j)=>setTimeout(()=>j(Error('slow')),5000))]);if(x.ok)c.put(r,x.clone());return x}catch{return(await c.match(r,{ignoreSearch:true}))||(await c.match('./'))||(await c.match('index.html'))||fetch(r)}}));return}
   if(u.origin===location.origin){ // app files: answer from the cache, refresh it in the background
     e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(r,{ignoreSearch:true});const net=fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x}).catch(()=>hit);return hit||net}))}
   else if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)){ // fonts: keep a copy once loaded
