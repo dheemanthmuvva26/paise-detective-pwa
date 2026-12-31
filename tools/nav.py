@@ -39,6 +39,7 @@ def main(out="nav.json"):
     data = parse(text)
     if len(data["n"]) < 1000:
         print("too few prices, keeping the old file", file=sys.stderr)
+        print("read", len(text), "characters; start:", repr(text[:300]), file=sys.stderr)
         sys.exit(1)
     with open(out, "w") as f:
         json.dump(data, f, separators=(",", ":"), sort_keys=True)
