@@ -11,11 +11,11 @@ def parse(text):
         if len(f) < 6:
             continue
         try:
-            nav = float(f[4])
+            nav = float(f[-2])  # the price and its date are the last two columns (AMFI added Plan and Option columns before them)
         except ValueError:
             continue
         try:
-            d, m, y = f[5].split("-")
+            d, m, y = f[-1].split("-")
             day = f"{int(y):04d}-{MON[m[:3].upper()]:02d}-{int(d):02d}"
         except (ValueError, KeyError):
             continue
