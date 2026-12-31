@@ -102,6 +102,21 @@ dialog{background:light-dark(#fffffff5,#0e0d1cf7)}
 :root:not([data-theme=light]) body::before{display:none}
 dialog{background:light-dark(#fffffff5,#0a0a0f)}dialog::backdrop{background:light-dark(#02140c66,#000c)}
 nav{background:light-dark(#ffffffb3,#0b0b10e6)}
+
+/* calmer look for Paisa Lens: a quiet dark card, muted chart colours, no glow, one deep red */
+html body .band>.in{background:#121214;box-shadow:none;border:1px solid #26262b;color:#e6e6e6}
+html body .band>.in::after{display:none}
+html body .band .sub,html body .band p{color:#a9a9a9}
+html body .band button{background:#1c1c20;border:1px solid #34343a;color:#e6e6e6;box-shadow:none}
+html body .band .go{background:#e6e6e6;color:#0b0b10;border-color:#e6e6e6}
+html body .days i{background:#6f6f74;opacity:.55;border-radius:2px 2px 0 0}
+html body .days u{background:#C0101C;opacity:.7}
+html body .bar i{height:8px;background:#1f1f23}
+html body .bar u{background:color-mix(in srgb,var(--c,#9a9a9a) 38%,#4a4a4a);box-shadow:none;opacity:.85}
+html body .bar u.k{background:#6b6b6b}html body .bar u.w{background:#C0101C;opacity:.8}html body .bar u.o{background:#a0602a;opacity:.8}
+html body .bar i.dot{background:color-mix(in srgb,var(--c) 45%,#5a5a5a);box-shadow:none}
+html body nav a.on{background:#1f1f23;color:#e6e6e6;border-color:#34343a}
+html body .band .alt,html body .band [data-a=mon]{background:#1c1c20;color:#e6e6e6;border:1px solid #34343a}
 </style>
 <claude-header><b>Paisa Lens</b></claude-header>
 <nav id="nav" aria-label="Main"><a href="#home">Home</a><a href="#money">Money</a><a href="#credit">Credit</a><a href="#grow">Grow</a><a href="#together">Friends</a><a href="#me">Me</a></nav>
@@ -524,7 +539,7 @@ home0(){const L=month(S.m),T=sum(L,out),C=byCat(L),D=dues(),tp=tips(L),mx=C[0]?.
   if(!L.length)return head(months().length?'Nothing here yet':'Start with your statement',months().length?'No transactions are saved for this month.':'Download the Excel statement from your bank app and import it. Everything is sorted for you.',btns)+`<div class="in cols">${creditBox(D)}${recurBox()}<section class="sec"><h2>How it works</h2><p>1. Import your statement. Rows you already saved are skipped.</p><p>2. Look at anything marked “Needs review” and pick a category.</p><p>3. Open Credit to see if each repayment matches its due.</p></section></div>`;
   const n=new Date(+S.m.slice(0,4),+S.m.slice(5),0).getDate(),dy=Array.from({length:n},(_,i)=>{const d=L.filter(t=>+t.t.slice(8)===i+1);return[sum(d.filter(t=>t.c!==CR),out),sum(d.filter(t=>t.c===CR),out)]}),dm=Math.max(...dy.map(x=>x[0]+x[1]),1),cr=C.find(x=>x[0]===CR)?.[1]||0,rv=L.filter(t=>t.r).length;
   const now=S.m===today().slice(0,7),td=now?sum(L.filter(t=>t.t===today()&&DAILY.includes(t.c)),out):0,last=L.reduce((a,t)=>t.t>a?t.t:a,''),us=sum(L.filter(t=>DAILY.includes(t.c)),out)/(+last.slice(8)||1);
-  return head(inr(T)+' out',cr/T>.2?`${Math.round(cr/T*100)}% of it went to repaying credit, not new spending.`:`Most of it went to ${esc(C[0]?.[0]||'nothing yet').toLowerCase()}.`,`<div class="days" role="img" aria-label="Money out on each day of the month">${dy.map(([a,b])=>`<span><u style="height:${b/dm*100}%"></u><i style="height:${a/dm*100}%"></i></span>`).join('')}</div><div class="row sp" style="font-size:13px;margin-top:-12px"><span>1</span><span>${n}</span></div><div class="key"><span><i style="background:#fff"></i>Spending</span><span><i style="background:#0b0b10"></i>Credit repaid</span></div>${btns}`)+
+  return head(inr(T)+' out',cr/T>.2?`${Math.round(cr/T*100)}% of it went to repaying credit, not new spending.`:`Most of it went to ${esc(C[0]?.[0]||'nothing yet').toLowerCase()}.`,`<div class="days" role="img" aria-label="Money out on each day of the month">${dy.map(([a,b])=>`<span><u style="height:${b/dm*100}%"></u><i style="height:${a/dm*100}%"></i></span>`).join('')}</div><div class="row sp" style="font-size:13px;margin-top:-12px"><span>1</span><span>${n}</span></div><div class="key"><span><i style="background:#6f6f74;opacity:.55"></i>Spending</span><span><i style="background:#C0101C;opacity:.7"></i>Credit repaid</span></div>${btns}`)+
   `<div class="in cols">${rv?`<section class="box o"><h2>${rv} payment${rv>1?'s need':' needs'} your eye</h2><button data-a="review">Review now</button></section>`:''}
   <section class="sec"><h2>Where it went</h2><div>${C.map(([k,v])=>bar(k,inr(v),v/mx*100,k===CR?'k':'',`data-a="cat" data-v="${esc(k)}"`)).join('')}</div></section>
   ${creditBox(D)}${recurBox()}
