@@ -1,6 +1,6 @@
 // Paisa Lens offline worker: keeps the app's own files so it opens without a connection.
 // Your records are not here; they stay in the browser's storage on this phone.
-const OCR='paisa-ocr-7.0.0',OCRF=['tesseract.esm.min.js','worker.min.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz'],V='paisa-60da6d98398e',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon.png','pdf.min.mjs','pdf.worker.min.mjs'];
+const OCR='paisa-ocr-7.0.0',OCRF=['tesseract.esm.min.js','worker.min.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz'],V='paisa-3f4d7fbce4d5',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon.png','pdf.min.mjs','pdf.worker.min.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{caches.open(OCR).then(async c=>{if((await c.keys()).length<OCRF.length)await c.addAll(OCRF.map(f=>'ocr/'+f))}).catch(()=>{}); // fetched in the background once, so a screenshot can be read offline later
   e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==V+'-fonts'&&x!=='paisa-dues'&&x!=='paisa-share'&&x!==OCR).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
