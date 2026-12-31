@@ -1,6 +1,6 @@
 // Paisa Detective offline worker: keeps the app's own files so it opens without a connection.
 // Your records are not here; they stay in the browser's storage on this phone.
-const OCR='paisa-ocr-7.0.0',OCRF=['tesseract.esm.min.js','worker.min.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz'],V='paisa-ea8d6d3f9b61',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf.min.mjs','pdf.worker.min.mjs'];
+const OCR='paisa-ocr-7.0.0',OCRF=['tesseract.esm.min.js','worker.min.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz'],V='paisa-503975772129',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf.min.mjs','pdf.worker.min.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{caches.open(OCR).then(async c=>{if((await c.keys()).length<OCRF.length)await c.addAll(OCRF.map(f=>'ocr/'+f))}).catch(()=>{}); // fetched in the background once, so a screenshot can be read offline later
   e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==V+'-fonts'&&x!=='paisa-dues'&&x!=='paisa-share'&&x!==OCR).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -9,6 +9,8 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='POST'||!new U
   if(f){const text=['title','text','url'].map(k=>f.get(k)).filter(v=>typeof v==='string'&&v.trim()).join('\n');await c.put('pending',new Response(JSON.stringify({text,at:Date.now()})));const img=f.getAll('media').find(x=>x&&x.type&&x.type.startsWith('image/'));if(img)await c.put('pending-img',new Response(img,{headers:{'content-type':img.type}}));else await c.delete('pending-img')}
   return Response.redirect(new URL('./?share=1',self.registration.scope).href,303)})())});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
+  if(u.origin===location.origin&&u.pathname.endsWith('/nav.json')){ // fund prices: the newest from the network, the last saved copy offline
+    e.respondWith(caches.open(V).then(c=>fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x}).catch(async()=>(await c.match(r))||new Response('null',{status:503}))));return}
   if(u.origin===location.origin&&u.pathname.includes('/ocr/')){ // screenshot reader: kept once in its own cache, across app updates
     e.respondWith(caches.open(OCR).then(async c=>(await c.match(r))||fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x})));return}
   if(u.origin===location.origin){ // app files: answer from the cache, refresh it in the background

@@ -1,0 +1,19 @@
+name: Daily fund prices
+on:
+  schedule:
+    - cron: "0 2 * * *"   # 7:30 AM India time
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  nav:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/nav.py nav.json
+      - name: Save if prices changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add nav.json
+          git diff --cached --quiet || (git commit -m "Fund prices $(date -u +%F)" && git push)
