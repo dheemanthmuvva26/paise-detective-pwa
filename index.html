@@ -337,7 +337,7 @@ function mergeDues(l,rows){const old=l.dues||{},d=JSON.parse(JSON.stringify(old)
 // Reads the text that PhonePe, Google Pay, Paytm, slice or a bank app shares for one payment.
 const SHM={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,SEPT:9,OCT:10,NOV:11,DEC:12};
 function shareTx(text,lenders,rules,now){
-  const T0=String(text||'').replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').replace(/\b([A-Za-z][\w .'-]{1,40}?)\s+(?:has\s+)?(?:paid|sent)\s+you\b/i,'received from $1'); // "Raju paid you ₹50" is money in
+  const T0=String(text||'').replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').replace(/\b([A-Za-z][\w .'-]{1,40}?)\s+(?:has\s+)?(?:paid|sent)\s+you\b/i,'received from $1').replace(/\byou(?:['’]ve| have)\s+got\b/ig,'received'); // "Raju paid you ₹50" is money in
   // a bank SMS often ends with the balance left: keep it apart so it is never read as the payment
   const BAL=/\b(?:AVL|AVAIL|AVAILABLE|AV)\.?\s*(?:BAL(?:ANCE)?|BL)\b\.?\s*(?:IS|:|-)?\s*(?:₹|RS\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i,bm=BAL.exec(T0),bal=bm?casNum(bm[1]):null;
   const T=T0.replace(new RegExp(BAL.source,'gi'),' '),one=T.replace(/\s*\n\s*/g,'\n'),U=one.toUpperCase(),td=now||today();
@@ -447,7 +447,7 @@ function autoCapture(it,lenders,rules,all,now){const text=[it.title,it.text].fil
   const dup=(all||[]).find(t=>{if(ref&&t.ref===ref)return true;const ta=t.d??t.cr;if(ta==null||Math.abs(ta-amt)>.5||(t.cr!=null)!==inn)return false;
     if(t.t===row.t){const th=mins(t.h);if(hm!=null&&th!=null)return Math.abs(th-hm)<=30;const nm=v=>String(v||"").toUpperCase().replace(/[^A-Z]/g,"");return!t.q||nm(t.n)===nm(row.n)||!t.n||!row.n}
     return Math.abs(gap(t.t,row.t))<=1&&!t.q&&hm!=null&&(hm<60||hm>1380)}); // a bank row dated a day apart, only around midnight
-  if(dup)return{skip:'already saved',...(ap.kind==='done'?{ap}:{})};
+  if(dup)return{skip:'already saved',...(ap.kind==='done'?{ap}:{}),...(b.bal!=null?{bal:{v:b.bal,t:row.t}}:{})}; // the balance still counts
   return{m:row.t.slice(0,7),row,bal:b.bal!=null?{v:b.bal,t:row.t}:null,...(ap.kind==='done'?{ap}:{})}}
 /* ---------- mutual fund statement (CAS from CAMS or KFintech) ---------- */
 // Reads the text lines of a detailed CAS and returns one entry per fund: name, masked folio, units, cost, value and date.
@@ -804,8 +804,8 @@ function acBox(){const c=acGet();return`<section class="sec"><h2>Auto capture</h
 async function acFetch(c,after){const u=new URL(c.url);u.searchParams.set('key',c.key);u.searchParams.set('after',String(after||0));const r=await fetch(u,{redirect:'follow',cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error==='key'?'The script did not accept the key. Check that the key in the script is the same as here, then deploy a new version.':'The script answered with an error.');return j}
 let acBusy=false;async function acPull(force){const c=acGet();if(!window.PAISA_OCR||!c.url||!c.key||acBusy)return;if(!force&&c.at&&Date.now()-c.at<3e5)return;acBusy=true;
   try{const j=await acFetch(c,c.after);const all=Object.values(everything());let n=0,last=+c.after||0,mo=null;
-    let AP=set().autopays||{},apn=0;for(const it of j.items||[]){last=Math.max(last,+it.id||0);const r=autoCapture(it,lend(),set().rules,all,today());if(r.ap){AP=apMerge(AP,r.ap,r.row?.t);apn++}if(!r.row)continue;
-      await saveTx(r.m,{[uid('q')]:r.row});all.push(r.row);n++;mo=!mo||r.m>mo?r.m:mo;if(r.bal&&(!set().bal?.t||set().bal.t<=r.bal.t))await save('settings',{bal:r.bal})}
+    let AP=set().autopays||{},apn=0;for(const it of j.items||[]){last=Math.max(last,+it.id||0);const r=autoCapture(it,lend(),set().rules,all,today());if(r.ap){AP=apMerge(AP,r.ap,r.row?.t);apn++}if(r.bal&&(!set().bal?.t||set().bal.t<=r.bal.t))await save('settings',{bal:r.bal});if(!r.row)continue;
+      await saveTx(r.m,{[uid('q')]:r.row});all.push(r.row);n++;mo=!mo||r.m>mo?r.m:mo}
     if(apn)await save('settings',{autopays:AP});acPut({after:Math.max(last,+j.last||0),at:Date.now(),err:''});if(n){S.m=mo;refresh();toast(n+' new auto-captured')}else if(apn)refresh()}
   catch(e){acPut({at:Date.now(),err:String(e?.message||'').startsWith('The script')?e.message:'The script could not be reached.'})}finally{acBusy=false}}
 async function sharePending(){try{if(!('caches'in window))return;const c=await caches.open('paisa-share'),m=await c.match('pending');if(!m)return;const j=await m.json();let img=null;const im=await c.match('pending-img');
