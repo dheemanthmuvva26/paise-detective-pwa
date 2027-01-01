@@ -12,3 +12,4 @@ To install it, open the address in Chrome and pick Add to Home screen from the m
 
 PDF files (mutual fund CAS) are read on the phone with pdf.js by Mozilla, under the Apache 2.0 licence in pdfjs-LICENSE.txt.
 Payment screenshots are read on the phone with tesseract.js, under the Apache 2.0 licence in ocr/tesseract-LICENSE.txt.
+- .xls statements are read with SheetJS Community Edition (Apache 2.0), see xlsx-LICENSE.txt.
